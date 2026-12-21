@@ -30,7 +30,8 @@
 
             this.groups = {};
 
-            // Default groupwide prompt.
+            this.localAIEnabled = false;
+            this.onlineChatIDs = {};
             this.groupwidePrompt = "";
 
             this.models = [
@@ -38,22 +39,18 @@
                     name: "Llama 3.2 1B",
                     id: "Llama-3.2-1B-Instruct-q4f16_1-MLC"
                 },
-
                 {
                     name: "Qwen 3 0.6B",
                     id: "Qwen3-0.6B-q4f16_1-MLC"
                 },
-
                 {
                     name: "Qwen 3 1.7B",
                     id: "Qwen3-1.7B-q4f16_1-MLC"
                 },
-
                 {
                     name: "SmolLM2 360M",
                     id: "SmolLM2-360M-Instruct-q4f16_1-MLC"
                 },
-
                 {
                     name: "SmolLM2 1.7B",
                     id: "SmolLM2-1.7B-Instruct-q4f16_1-MLC"
@@ -73,116 +70,13 @@
                 color2: "#f39c12",
                 color3: "#d68910",
 
-                blocks: [
-                    {
-                        opcode: "setLLM",
-                        blockType: Scratch.BlockType.COMMAND,
-                        text: "Set LLM to [MODEL]",
-                        arguments: {
-                            MODEL: {
-                                type: Scratch.ArgumentType.STRING,
-                                menu: "models"
-                            }
-                        }
-                    },
+                isDynamic: true,
 
-                    {
-                        opcode: "chat",
-                        blockType: Scratch.BlockType.REPORTER,
-                        text: "Chat in Group [GROUP] with message [MESSAGE]",
-                        arguments: {
-                            GROUP: {
-                                type: Scratch.ArgumentType.NUMBER,
-                                defaultValue: 1
-                            },
-
-                            MESSAGE: {
-                                type: Scratch.ArgumentType.STRING,
-                                defaultValue: "Hello!"
-                            }
-                        }
-                    },
-
-                    {
-                        opcode: "setGroupwidePrompt",
-                        blockType: Scratch.BlockType.COMMAND,
-                        text: "Set groupwide prompt to [PROMPT]",
-                        arguments: {
-                            PROMPT: {
-                                type: Scratch.ArgumentType.STRING,
-                                defaultValue:
-                                    "This is a game where you battle using Rock Paper Scissors."
-                            }
-                        }
-                    },
-
-                    {
-                        opcode: "setPersonality",
-                        blockType: Scratch.BlockType.COMMAND,
-                        text: "Set Personality for Group [GROUP] to [PERSONALITY]",
-                        arguments: {
-                            GROUP: {
-                                type: Scratch.ArgumentType.NUMBER,
-                                defaultValue: 1
-                            },
-
-                            PERSONALITY: {
-                                type: Scratch.ArgumentType.STRING,
-                                defaultValue:
-                                    "You are a helpful and friendly AI assistant."
-                            }
-                        }
-                    },
-
-                    {
-                        opcode: "clearGroup",
-                        blockType: Scratch.BlockType.COMMAND,
-                        text: "Clear Group [GROUP]",
-                        arguments: {
-                            GROUP: {
-                                type: Scratch.ArgumentType.NUMBER,
-                                defaultValue: 1
-                            }
-                        }
-                    },
-
-                    {
-                        opcode: "clearAllGroups",
-                        blockType: Scratch.BlockType.COMMAND,
-                        text: "Clear all groups"
-                    },
-
-                    "---",
-
-                    {
-                        opcode: "currentLLM",
-                        blockType: Scratch.BlockType.REPORTER,
-                        text: "current LLM"
-                    },
-
-                    {
-                        opcode: "aiStatus",
-                        blockType: Scratch.BlockType.REPORTER,
-                        text: "AI status"
-                    },
-
-                    {
-                        opcode: "loadingProgress",
-                        blockType: Scratch.BlockType.REPORTER,
-                        text: "loading progress"
-                    },
-
-                    {
-                        opcode: "lastError",
-                        blockType: Scratch.BlockType.REPORTER,
-                        text: "AI error"
-                    }
-                ],
+                blocks: this.getBlocks(),
 
                 menus: {
                     models: {
                         acceptReporters: true,
-
                         items: this.models.map(model => ({
                             text: model.name,
                             value: model.id
@@ -190,6 +84,325 @@
                     }
                 }
             };
+        }
+
+        getBlocks() {
+            const blocks = [
+                {
+                    opcode: "onlineAI",
+                    blockType: Scratch.BlockType.REPORTER,
+                    text: "Online AI chat in Group [GROUP] with message [MESSAGE]",
+                    arguments: {
+                        GROUP: {
+                            type: Scratch.ArgumentType.NUMBER,
+                            defaultValue: 1
+                        },
+                        MESSAGE: {
+                            type: Scratch.ArgumentType.STRING,
+                            defaultValue: "Hello!"
+                        }
+                    }
+                },
+
+                {
+                    opcode: "clearOnlineAIGroup",
+                    blockType: Scratch.BlockType.COMMAND,
+                    text: "Clear Online AI Group [GROUP]",
+                    arguments: {
+                        GROUP: {
+                            type: Scratch.ArgumentType.NUMBER,
+                            defaultValue: 1
+                        }
+                    }
+                },
+
+                // Palette button directly beneath the two Online AI blocks.
+                {
+                    blockType: "button",
+                    text: this.localAIEnabled
+                        ? "Disable Local AI"
+                        : "Enable Local AI",
+                    func: "toggleLocalAIBlocks"
+                }
+            ];
+
+            const localBlocks = [
+                {
+                    opcode: "setLLM",
+                    blockType: Scratch.BlockType.COMMAND,
+                    text: "Set LLM to [MODEL]",
+                    arguments: {
+                        MODEL: {
+                            type: Scratch.ArgumentType.STRING,
+                            menu: "models"
+                        }
+                    }
+                },
+
+                {
+                    opcode: "chat",
+                    blockType: Scratch.BlockType.REPORTER,
+                    text: "Chat in Group [GROUP] with message [MESSAGE]",
+                    arguments: {
+                        GROUP: {
+                            type: Scratch.ArgumentType.NUMBER,
+                            defaultValue: 1
+                        },
+                        MESSAGE: {
+                            type: Scratch.ArgumentType.STRING,
+                            defaultValue: "Hello!"
+                        }
+                    }
+                },
+
+                {
+                    opcode: "setGroupwidePrompt",
+                    blockType: Scratch.BlockType.COMMAND,
+                    text: "Set groupwide prompt to [PROMPT]",
+                    arguments: {
+                        PROMPT: {
+                            type: Scratch.ArgumentType.STRING,
+                            defaultValue:
+                                "This is a game where you battle using Rock Paper Scissors."
+                        }
+                    }
+                },
+
+                {
+                    opcode: "setPersonality",
+                    blockType: Scratch.BlockType.COMMAND,
+                    text: "Set Personality for Group [GROUP] to [PERSONALITY]",
+                    arguments: {
+                        GROUP: {
+                            type: Scratch.ArgumentType.NUMBER,
+                            defaultValue: 1
+                        },
+                        PERSONALITY: {
+                            type: Scratch.ArgumentType.STRING,
+                            defaultValue:
+                                "You are a helpful and friendly AI assistant."
+                        }
+                    }
+                },
+
+                {
+                    opcode: "clearGroup",
+                    blockType: Scratch.BlockType.COMMAND,
+                    text: "Clear Group [GROUP]",
+                    arguments: {
+                        GROUP: {
+                            type: Scratch.ArgumentType.NUMBER,
+                            defaultValue: 1
+                        }
+                    }
+                },
+
+                {
+                    opcode: "clearAllGroups",
+                    blockType: Scratch.BlockType.COMMAND,
+                    text: "Clear all groups"
+                },
+
+                "---",
+
+                {
+                    opcode: "currentLLM",
+                    blockType: Scratch.BlockType.REPORTER,
+                    text: "current LLM"
+                },
+
+                {
+                    opcode: "aiStatus",
+                    blockType: Scratch.BlockType.REPORTER,
+                    text: "AI status"
+                },
+
+                {
+                    opcode: "loadingProgress",
+                    blockType: Scratch.BlockType.REPORTER,
+                    text: "loading progress"
+                },
+
+                {
+                    opcode: "lastError",
+                    blockType: Scratch.BlockType.REPORTER,
+                    text: "AI error"
+                }
+            ];
+
+            if (this.localAIEnabled) {
+                blocks.push({
+                    blockType: Scratch.BlockType.LABEL || "label",
+                    text: "Local AI"
+                });
+            }
+
+            // Keep block definitions registered for existing scripts.
+            // Hide them from the palette until Local AI is enabled.
+            blocks.push(
+                ...localBlocks.map(block => {
+                    if (typeof block === "string") {
+                        return block;
+                    }
+
+                    return {
+                        ...block,
+                        hideFromPalette: !this.localAIEnabled
+                    };
+                })
+            );
+
+            return blocks;
+        }
+
+        toggleLocalAIBlocks() {
+            if (!this.localAIEnabled) {
+                const confirmed = window.confirm(
+                    "Local AI is not recommended. Are you still sure?"
+                );
+
+                if (!confirmed) {
+                    return;
+                }
+
+                this.localAIEnabled = true;
+            } else {
+                // Disabling Local AI does not require confirmation.
+                this.localAIEnabled = false;
+            }
+
+            const runtime = Scratch.vm && Scratch.vm.runtime;
+
+            if (
+                runtime &&
+                typeof runtime.requestToolboxExtensionsUpdate === "function"
+            ) {
+                runtime.requestToolboxExtensionsUpdate();
+            } else if (
+                Scratch.vm &&
+                Scratch.vm.extensionManager &&
+                typeof Scratch.vm.extensionManager.refreshBlocks === "function"
+            ) {
+                Scratch.vm.extensionManager.refreshBlocks("dangoai");
+            } else if (
+                Scratch.vm &&
+                typeof Scratch.vm.refreshWorkspace === "function"
+            ) {
+                Scratch.vm.refreshWorkspace();
+            } else {
+                console.warn(
+                    "[DangoAI] This editor does not expose a palette refresh method."
+                );
+            }
+        }
+
+        // =========================================================
+        // Online AI
+        // =========================================================
+
+        async onlineAI(args) {
+            const groupNumber = Math.floor(Number(args.GROUP));
+
+            const groupID = String(
+                Number.isFinite(groupNumber) && groupNumber >= 1
+                    ? groupNumber
+                    : 1
+            );
+
+            const prompt = String(args.MESSAGE || "");
+
+            if (!prompt.trim()) {
+                return "";
+            }
+
+            const previousID =
+                this.onlineChatIDs[groupID] || null;
+
+            const makeRequest = async id => {
+                const params = new URLSearchParams();
+
+                params.set("prompt", prompt);
+
+                if (id) {
+                    params.set("id", id);
+                }
+
+                const response = await fetch(
+                    "https://ai.cattymod.app/?" +
+                    params.toString()
+                );
+
+                const data = await response.json();
+
+                return {
+                    response,
+                    data
+                };
+            };
+
+            try {
+                this.error = "";
+                this.status = "Online AI generating...";
+
+                let {
+                    response,
+                    data
+                } = await makeRequest(previousID);
+
+                // Start a new chat if the previous ID expired.
+                if (
+                    previousID &&
+                    response.status === 404 &&
+                    /not found|expired/i.test(data.error || "")
+                ) {
+                    delete this.onlineChatIDs[groupID];
+
+                    ({
+                        response,
+                        data
+                    } = await makeRequest(null));
+                }
+
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.error || "Online AI request failed."
+                    );
+                }
+
+                if (data.id) {
+                    this.onlineChatIDs[groupID] = data.id;
+                }
+
+                this.status = "Online AI ready";
+
+                return String(data.response || "");
+            } catch (error) {
+                this.error =
+                    error?.message || String(error);
+
+                this.status = "Online AI error";
+
+                console.error(
+                    "[DangoAI] Online AI error:",
+                    error
+                );
+
+                return "";
+            }
+        }
+
+        clearOnlineAIGroup(args) {
+            const number = Math.floor(Number(args.GROUP));
+
+            const groupID = String(
+                Number.isFinite(number) && number >= 1
+                    ? number
+                    : 1
+            );
+
+            delete this.onlineChatIDs[groupID];
+
+            this.status = "Online AI group cleared";
         }
 
         // =========================================================
@@ -220,7 +433,6 @@
                 }
 
                 return true;
-
             } catch (error) {
                 this.status = "WebGPU error";
 
@@ -251,7 +463,6 @@
                 this.status = "WebLLM loaded";
 
                 return this.webllm;
-
             } catch (error) {
                 this.status = "WebLLM failed";
 
@@ -342,12 +553,10 @@
 
             try {
                 if (
-                    typeof this.engine.unload ===
-                    "function"
+                    typeof this.engine.unload === "function"
                 ) {
                     await this.engine.unload();
                 }
-
             } catch (error) {
                 console.warn(
                     "[DangoAI] Engine unload warning:",
@@ -385,8 +594,7 @@
                 return;
             }
 
-            // If the exact model is already loaded,
-            // don't recreate it.
+            // If the exact model is already loaded, do not recreate it.
             if (
                 this.modelReady &&
                 this.engine &&
@@ -402,8 +610,7 @@
             this.progress = "";
 
             try {
-                this.status =
-                    "Checking WebGPU...";
+                this.status = "Checking WebGPU...";
 
                 const gpuOK =
                     await this.checkWebGPU();
@@ -415,42 +622,38 @@
                 const webllm =
                     await this.loadWebLLM();
 
-                // Completely remove old engine.
+                // Completely remove the old engine.
                 await this.unloadEngine();
 
-                this.currentModel =
-                    modelID;
+                this.currentModel = modelID;
 
                 this.status =
                     "Loading " + model.name + "...";
 
-                this.progress =
-                    "Starting model...";
+                this.progress = "Starting model...";
 
                 this.engine =
                     await webllm.CreateMLCEngine(
                         modelID,
                         {
-                            initProgressCallback:
-                                report => {
-                                    this.progress =
-                                        report?.text || "";
+                            initProgressCallback: report => {
+                                this.progress =
+                                    report?.text || "";
 
-                                    this.status =
-                                        this.progress;
+                                this.status =
+                                    this.progress;
 
-                                    console.log(
-                                        "[DangoAI]",
-                                        this.progress
-                                    );
-                                },
+                                console.log(
+                                    "[DangoAI]",
+                                    this.progress
+                                );
+                            },
 
                             logLevel: "ERROR"
                         }
                     );
 
-                // Do not mark the model ready until
-                // CreateMLCEngine has completely resolved.
+                // Mark ready only after CreateMLCEngine resolves.
                 this.modelReady = true;
 
                 this.status = "Ready";
@@ -460,7 +663,6 @@
                     "[DangoAI] Model ready:",
                     modelID
                 );
-
             } catch (error) {
                 console.error(
                     "[DangoAI] Model loading error:",
@@ -470,13 +672,10 @@
                 this.modelReady = false;
                 this.engine = null;
 
-                this.status =
-                    "Model loading failed";
+                this.status = "Model loading failed";
 
                 this.error =
-                    error?.message ||
-                    String(error);
-
+                    error?.message || String(error);
             } finally {
                 this.loading = false;
             }
@@ -487,24 +686,20 @@
         // =========================================================
 
         async ensureModelReady() {
-            if (
-                this.engine &&
-                this.modelReady
-            ) {
+            if (this.engine && this.modelReady) {
                 return true;
             }
 
             this.error =
                 "The selected model is not loaded. Use Set LLM to load it.";
 
-            this.status =
-                "Model not loaded";
+            this.status = "Model not loaded";
 
             return false;
         }
 
         // =========================================================
-        // Chat
+        // Local AI Chat
         // =========================================================
 
         async chat(args) {
@@ -542,17 +737,15 @@
             });
 
             try {
-                // The groupwide prompt ALWAYS applies.
-                // The individual group personality is added
-                // after it when one exists.
+                // The groupwide prompt always applies.
+                // The group's personality is added after it.
                 const systemPrompt = [
                     this.groupwidePrompt,
                     group.personality
                 ]
                     .filter(
                         prompt =>
-                            prompt &&
-                            prompt.trim()
+                            prompt && prompt.trim()
                     )
                     .join("\n\n");
 
@@ -576,22 +769,13 @@
                             temperature: 0.7,
                             max_tokens: 512
                         });
-
                 } catch (error) {
-                    /*
-                     * WebLLM sometimes reports that its
-                     * engine isn't loaded even though our
-                     * JavaScript still has an engine object.
-                     *
-                     * Mark it as unusable instead of letting
-                     * future requests repeatedly fail.
-                     */
+                    // Mark the engine unusable if WebLLM says
+                    // that its model is no longer loaded.
                     if (
                         String(error?.message || "")
                             .toLowerCase()
-                            .includes(
-                                "model not loaded"
-                            )
+                            .includes("model not loaded")
                     ) {
                         this.modelReady = false;
 
@@ -602,12 +786,11 @@
                     throw error;
                 }
 
-                const answer =
-                    String(
-                        result
-                            ?.choices?.[0]
-                            ?.message?.content || ""
-                    ).trim();
+                const answer = String(
+                    result
+                        ?.choices?.[0]
+                        ?.message?.content || ""
+                ).trim();
 
                 group.messages.push({
                     role: "assistant",
@@ -617,22 +800,19 @@
                 this.status = "Ready";
 
                 return answer;
-
             } catch (error) {
                 console.error(
                     "[DangoAI] Chat error:",
                     error
                 );
 
-                // Remove failed user message.
+                // Remove the failed user message.
                 group.messages.pop();
 
                 this.error =
-                    error?.message ||
-                    String(error);
+                    error?.message || String(error);
 
                 return "";
-
             } finally {
                 this.generating = false;
 
