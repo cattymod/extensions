@@ -1,5 +1,5 @@
 // Name: Ads
-// ID: cm-ads
+// ID: cattymodads
 // Description: Add Mobile Game ads to your Projects!
 // By: Noahscratch493
 // License: MIT
@@ -52,7 +52,7 @@
 
         getInfo() {
             return {
-                id: "cm-ads",
+                id: "cattymodads",
                 name: "Ads",
                 docsURI: "https://docs.cattymod.app/extensions/ads",
                 isDynamic: true,
