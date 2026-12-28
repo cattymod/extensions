@@ -54,7 +54,7 @@
             return {
                 id: "cattymodads",
                 name: "Ads",
-                docsURI: "https://docs.cattymod.app/extensions/ads",
+                docsURI: "https://cattymod.app/docs/extensions/ads",
                 isDynamic: true,
                 blocks: this.getBlocks(),
 
@@ -990,6 +990,6 @@
         }
     }
 
-    Scratch.extensions.register(new AdsExtension());
-
+const adsExtension = new AdsExtension();
+Scratch.extensions.register(adsExtension);
 })(Scratch);
