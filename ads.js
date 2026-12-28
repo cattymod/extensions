@@ -54,6 +54,7 @@
             return {
                 id: "cm-ads",
                 name: "Ads",
+                docsURI: "https://docs.cattymod.app/extensions/ads",
                 isDynamic: true,
                 blocks: this.getBlocks(),
 
