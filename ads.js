@@ -1,6 +1,6 @@
 // Name: Ads
 // ID: cm-ads
-// Description: Add Mobile Game ads to your Project!
+// Description: Add Mobile Game ads to your Projects!
 // By: Noahscratch493
 // License: MIT
 
