@@ -13,7 +13,7 @@
 
     const AD_LIST_URL = "https://me.cattymod.app/adtube.txt";
     const INFO_URL =
-        "https://www.youtube.com/playlist?list=PLa9mdOx4sgKuWgT2a0jJIFHWkfRjViS_m";
+        "https://docs.cattymod.app/extensions/ads";
 
     const DEFAULT_AD_TITLE = "Cats Explain Downloading Files";
 
